@@ -17,6 +17,15 @@ const run = (cmd, args) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
+// Per-user storage trusts only identities signed by Cloudflare Access on this deployment.
+// Without these values the worker would fall back to identity headers anyone can forge.
+const team = String(cfg.access?.teamDomain ?? "").trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+const aud = String(cfg.access?.aud ?? "").trim();
+if (!/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(team) || !aud || aud.startsWith("YOUR-")) {
+  console.error('Set "access": { "teamDomain": "<team>.cloudflareaccess.com", "aud": "<Access application AUD tag>" } in deploy/cloudflare.local.json.');
+  process.exit(1);
+}
+
 if (!process.argv.includes("--skip-build")) run("npm", ["run", "build"]);
 
 const built = JSON.parse(readFileSync(path.join(root, "dist/server/wrangler.json"), "utf8"));
@@ -28,6 +37,7 @@ const deploy = {
   preview_urls: false,
   d1_databases: built.d1_databases.map(d => ({ ...d, database_name: cfg.d1.name, database_id: cfg.d1.id })),
   r2_buckets: built.r2_buckets.map(b => ({ ...b, bucket_name: cfg.r2.bucket })),
+  vars: { ...(built.vars ?? {}), ACCESS_TEAM_DOMAIN: team, ACCESS_AUD: aud },
 };
 delete deploy.dev;
 const out = path.join(root, "dist/server/wrangler.deploy.json");

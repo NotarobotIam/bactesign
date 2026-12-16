@@ -12,6 +12,14 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 
 For an existing database upgraded to the source-index schema, run the same command with `--file scripts/backfill-source-index.sql` after schema migrations. This data backfill is idempotent. Start with `npm run dev` on localhost:5173. Local and hosted D1/R2 storage are separate.
 
+## Private workspaces
+
+Every API route that touches stored data requires a signed-in user. Each user sees only their own results and plate images; the molecule library is shared reference data that any signed-in user can read and add to. Locally, sign in at `/signin-with-chatgpt` (the dev server signs you in as a local test user).
+
+Migration `0004_per_user_results.sql` adds an owner to each result. Results saved before it have no owner and are hidden. To give them to a user, run `UPDATE results SET user_id = '<owner id>' WHERE user_id IS NULL` (the local dev user is `oai:local_seedy`; on Cloudflare it is `cf:` followed by the user's Access subject ID). Images uploaded before this change are not moved into a user's folder and will no longer load.
+
+For a Cloudflare deployment, put the Access application in front of the worker and add `"access": { "teamDomain": "<team>.cloudflareaccess.com", "aud": "<application AUD tag>" }` to `deploy/cloudflare.local.json`. The deploy script refuses to run without it, because the worker then trusts only identities signed by Cloudflare Access.
+
 ## Expanded molecule database
 
 The local database has 12,969 saved molecule records: 11,972 with DRAMP references, 994 with ChEMBL references and 981 with PubChem references. Source counts overlap. Search and source/stage filtering happen in the database, with 24 records per page; the browser does not fetch the complete library. The legacy unpaged list is capped at 100 suggestions for analysis entry. Use the library to find any molecule and choose Analyze this molecule to prefill an assay.

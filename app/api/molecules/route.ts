@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { getCurrentUser, signInRequired } from '../../../lib/current-user';
 const kinds = ['Antibiotic', 'Peptide', 'Therapeutic', 'Antibody', 'Other'];
 const stages = ['Candidate', 'Testing', 'Follow-up', 'Archived'];
 function validate(p: any) {
@@ -14,6 +15,7 @@ function validate(p: any) {
   return v;
 }
 export async function GET(req:Request) {
+ const user=await getCurrentUser(req);if(!user)return signInRequired();
  try {
   const u=new URL(req.url), paged=u.searchParams.has('page');
   const id=u.searchParams.get('id');
@@ -37,6 +39,7 @@ export async function GET(req:Request) {
  }catch{return Response.json({error:'Molecule database unavailable. Please try again.'},{status:503});}
 }
 async function write(req: Request, updating: boolean) {
+  const user=await getCurrentUser(req);if(!user)return signInRequired();
   try {
     const raw: any = await req.json();
     const p = validate(raw);

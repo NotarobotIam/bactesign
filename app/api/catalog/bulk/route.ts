@@ -1,6 +1,8 @@
 import {importCatalogRecord,CatalogRecord} from '../../../../lib/catalog-store';
+import {getCurrentUser,signInRequired} from '../../../../lib/current-user';
 const hosts:Record<string,string>={PubChem:'pubchem.ncbi.nlm.nih.gov',ChEMBL:'www.ebi.ac.uk',DRAMP:'dramp.cpu-bioinfor.org'};
 export async function POST(req:Request){
+ const user=await getCurrentUser(req);if(!user)return signInRequired();
  try{
   const text=await req.text();if(text.length>2000000)return Response.json({error:'Batch exceeds 2 MB'},{status:413});
   const records=JSON.parse(text);if(!Array.isArray(records)||!records.length||records.length>100)return Response.json({error:'Send between 1 and 100 source records.'},{status:400});

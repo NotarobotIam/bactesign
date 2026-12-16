@@ -1,7 +1,9 @@
 import {env} from 'cloudflare:workers';
+import {getCurrentUser,signInRequired} from '../../../../lib/current-user';
 import {importCatalogRecord} from '../../../../lib/catalog-store';
 import {lookupPubChem, PubChemError} from '../../../../lib/pubchem';
 export async function POST(req: Request) {
+  const user=await getCurrentUser(req);if(!user)return signInRequired();
   try {
     const input: any = await req.json();
     if (!Number.isSafeInteger(input?.cid) || input.cid <= 0) return Response.json({error:'A valid PubChem CID is required.'},{status:400});

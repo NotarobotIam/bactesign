@@ -2,5 +2,6 @@
   "worker": "bactesign",
   "d1": { "name": "bactesign-db", "id": "YOUR-D1-DATABASE-ID" },
   "r2": { "bucket": "bactesign-images" },
+  "access": { "teamDomain": "YOUR-TEAM.cloudflareaccess.com", "aud": "YOUR-ACCESS-APPLICATION-AUD" },
   "publicUrl": false
 }

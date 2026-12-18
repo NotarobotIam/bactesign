@@ -2,6 +2,9 @@
 import { useMemo, useState } from 'react';
 import impedance from '../data/bios14040176-impedance.json';
 import table2 from '../data/bios14040176-table2.json';
+import CultureMediumFields, { emptyMedium } from './culture-medium-fields';
+import { validateCultureMedium } from '../lib/culture-media';
+import { EIS_METHOD } from '../lib/result-shape';
 
 // Published reference data from Childs et al., Biosensors 2024, 14(4), 176 (CC BY 4.0):
 // the electrochemical impedance growth curves from Supplementary Tables S2-S5 and the
@@ -154,6 +157,140 @@ function Chart({ measure, freq, orgs, band }: { measure: string; freq: string; o
   );
 }
 
+// ---------------------------------------------------------------- recording
+
+// "0 276.5", "0, 276.5", "0: 276.5 (7.2)" -> { t, v, sd? }. Anything else is skipped and
+// reported, rather than guessed at.
+export function parseReadings(text: string) {
+  const points: { t: number; v: number; sd?: number }[] = [];
+  const skipped: string[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/^(-?[\d.]+)[\s,;:]+(-?[\d.]+(?:[eE][-+]?\d+)?)(?:[\s,;:(]+(-?[\d.]+(?:[eE][-+]?\d+)?)\)?)?$/);
+    const t = m ? Number(m[1]) : NaN, v = m ? Number(m[2]) : NaN;
+    const sd = m && m[3] != null ? Number(m[3]) : undefined;
+    if (!m || !Number.isFinite(t) || t < 0 || !Number.isFinite(v) || (sd != null && (!Number.isFinite(sd) || sd < 0))) {
+      skipped.push(line);
+      continue;
+    }
+    points.push(sd == null ? { t, v } : { t, v, sd });
+  }
+  points.sort((a, b) => a.t - b.t);
+  return { points, skipped };
+}
+
+const FREQ_PRESETS = FREQS.map(f => ({ ...f }));
+
+function RecordReading({ onSaved }: { onSaved?: () => void }) {
+  const [sample, setSample] = useState('');
+  const [cell, setCell] = useState('');
+  const [measure, setMeasure] = useState('real_impedance');
+  const [hz, setHz] = useState(String(FREQS[0].hz));
+  const [text, setText] = useState('');
+  const [medium, setMedium] = useState(emptyMedium);
+  const [instrument, setInstrument] = useState('');
+  const [conditions, setConditions] = useState('');
+  const [qc, setQc] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const parsed = useMemo(() => parseReadings(text), [text]);
+  const m = measureOf(measure);
+
+  async function save() {
+    setMsg('');
+    const mediumData = {
+      mediumType: medium.mediumType,
+      mediumName: medium.mediumSelection === 'custom' ? medium.mediumCustomName.trim() : medium.mediumSelection,
+      mediumCustom: medium.mediumSelection === 'custom',
+      mediumSupplements: medium.mediumSupplements.trim(),
+      mediumLot: medium.mediumLot.trim(),
+    };
+    const mediumError = validateCultureMedium({ ...mediumData, method: EIS_METHOD });
+    if (mediumError) { setMsg(mediumError); return; }
+    if (!sample.trim()) { setMsg('Add a sample ID so this reading can be found again.'); return; }
+    if (!parsed.points.length) { setMsg('Add at least one reading, as “hours value” on its own line.'); return; }
+    if (!Number.isFinite(Number(hz)) || Number(hz) <= 0) { setMsg('Enter the measurement frequency in hertz.'); return; }
+    if (!qc) { setMsg('Confirm you reviewed the readings and the controls before saving.'); return; }
+    setBusy(true);
+    try {
+      const r = await fetch('/api/results', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...mediumData,
+          sample: sample.trim(),
+          cell: cell.trim() || 'Unknown — identification pending',
+          method: EIS_METHOD,
+          measure, unit: m.unit,
+          frequencyHz: Number(hz),
+          points: parsed.points,
+          instrument: instrument.trim(),
+          conditions: conditions.trim(),
+          qcConfirmed: true,
+          value: parsed.points.length,
+          status: 'Research · recorded manually',
+        }),
+      });
+      if (!r.ok) {
+        const detail = await r.json().catch(() => null) as { error?: string } | null;
+        setMsg(detail?.error ?? 'Could not save this reading. Your input is still here.');
+      } else {
+        setMsg(`Saved ${parsed.points.length} reading${parsed.points.length > 1 ? 's' : ''} to the results database.`);
+        setText(''); setQc(false);
+        onSaved?.();
+      }
+    } catch {
+      setMsg('Could not reach the results database. Your input is still here.');
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <section className="panel imp-record">
+      <div className="sectionheading">
+        <div>
+          <h2>Record an impedance reading</h2>
+          <p>Saved to the same results database as your plate analyses, against the same sample ID.</p>
+        </div>
+      </div>
+      <div className="fields">
+        <label>Sample ID *<input value={sample} onChange={e => setSample(e.target.value)} placeholder="e.g. EC-043" /></label>
+        <label>Cell / organism<input value={cell} onChange={e => setCell(e.target.value)} placeholder="Leave blank if unknown" /></label>
+        <label>Measure *<select value={measure} onChange={e => setMeasure(e.target.value)}>
+          {MEASURES.map(x => <option key={x.key} value={x.key}>{x.label} ({x.unit})</option>)}</select></label>
+        <label>Frequency (Hz) *
+          <input inputMode="decimal" value={hz} onChange={e => setHz(e.target.value)} list="imp-freq-presets" />
+          <datalist id="imp-freq-presets">{FREQ_PRESETS.map(f => <option key={f.key} value={f.hz}>{f.label}</option>)}</datalist>
+        </label>
+      </div>
+      <label>Readings *, one per line as <code>hours value</code> — a standard deviation in brackets is optional
+        <textarea rows={6} value={text} onChange={e => setText(e.target.value)} placeholder={'0 292.844 (41.682)\n1 275.850\n2 268.194'} />
+      </label>
+      <p className="helper">
+        {parsed.points.length
+          ? `${parsed.points.length} reading${parsed.points.length > 1 ? 's' : ''} from ${parsed.points[0].t} to ${parsed.points[parsed.points.length - 1].t} h in ${m.unit}.`
+          : 'No readings yet.'}
+        {parsed.skipped.length > 0 && ` ${parsed.skipped.length} line${parsed.skipped.length > 1 ? 's' : ''} could not be read and will not be saved: ${parsed.skipped.slice(0, 3).map(l => `“${l}”`).join(', ')}${parsed.skipped.length > 3 ? '…' : ''}`}
+      </p>
+      <CultureMediumFields value={medium} onChange={setMedium} method={EIS_METHOD} />
+      <div className="fields">
+        <label>Instrument<input value={instrument} onChange={e => setInstrument(e.target.value)} placeholder="e.g. Bode 100 vector network analyzer" /></label>
+        <label>Electrode and conditions<input value={conditions} onChange={e => setConditions(e.target.value)} placeholder="e.g. IDE in µbiochamber, 37 °C" /></label>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={qc} onChange={e => setQc(e.target.checked)} />
+        I reviewed these readings and verified the control measurement.
+      </label>
+      {msg && <div role="status" className="notice">{msg}</div>}
+      <button className="primary wide" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save reading to the results database'} ↗</button>
+      <p className="helper">
+        Impedance depends on the medium, electrode, inoculum and instrument, so readings are only comparable with the
+        published reference values when the protocol matches. Nothing recorded here is a diagnostic result.
+      </p>
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------- matching
 
 type ImpInput = { id: number; measure: string; freq: string; t: number; value: string };
@@ -167,14 +304,79 @@ const susValue = (idx: number, org: string, method: string) => {
   return typeof v === 'number' ? v : null;
 };
 
-function Match() {
+// A saved frequency counts as one of the reference frequencies only if it is within 1%.
+const freqKeyFor = (hz: number) => FREQS.find(f => Math.abs(hz - f.hz) / f.hz < 0.01)?.key ?? null;
+// "30 µg", "30ug", "30" -> 30
+const doseUg = (s: unknown) => {
+  const m = String(s ?? '').match(/-?[\d.]+/);
+  return m ? Number(m[0]) : NaN;
+};
+const antibioticRow = (molecule: string, dose: number) =>
+  susRows.findIndex(r => String(r.antibiotic).toLowerCase() === molecule.trim().toLowerCase() && Number(r.massUg) === dose);
+
+function Match({ rows = [], onOpenResults }: { rows?: any[]; onOpenResults?: () => void }) {
   let nextId = 0;
   const [imp, setImp] = useState<ImpInput[]>([{ id: nextId++, measure: 'real_impedance', freq: 'f482', t: 24, value: '' }]);
   const [sus, setSus] = useState<SusInput[]>([]);
   const [paste, setPaste] = useState('');
   const [pasteTarget, setPasteTarget] = useState({ measure: 'real_impedance', freq: 'f482' });
   const [open, setOpen] = useState<string | null>(null);
+  const [sampleId, setSampleId] = useState('');
+  const [asRadius, setAsRadius] = useState(false);
+  const [loadNote, setLoadNote] = useState('');
   const uid = () => Date.now() + Math.random();
+
+  // Every sample in the results database that has something this screen can use.
+  const samples = useMemo(() => {
+    const byId = new Map<string, { eis: any[]; disk: any[] }>();
+    for (const r of rows) {
+      if (!r?.sample) continue;
+      const entry = byId.get(r.sample) ?? { eis: [], disk: [] };
+      if (r.method === EIS_METHOD) entry.eis.push(r);
+      else if (r.method === 'Disk diffusion') entry.disk.push(r);
+      byId.set(r.sample, entry);
+    }
+    return [...byId.entries()]
+      .filter(([, e]) => e.eis.length || e.disk.length)
+      .map(([id, e]) => ({ id, ...e }));
+  }, [rows]);
+
+  // Pull one sample's saved work into the form: impedance readings and disk diffusion
+  // results together, which is the combination this comparison is for.
+  function loadSample(id: string, radius = asRadius) {
+    setSampleId(id);
+    if (!id) { setLoadNote(''); return; }
+    const s = samples.find(x => x.id === id);
+    if (!s) return;
+    const nextImp: ImpInput[] = [];
+    const notes: string[] = [];
+    let offGrid = 0, offFreq = 0;
+    for (const r of s.eis) {
+      const fk = freqKeyFor(Number(r.frequencyHz));
+      if (!fk) { offFreq++; continue; }
+      for (const pt of (r.points ?? [])) {
+        if (!TIMES.includes(pt.t)) { offGrid++; continue; }
+        nextImp.push({ id: uid(), measure: r.measure, freq: fk, t: pt.t, value: String(pt.v) });
+      }
+    }
+    const nextSus: SusInput[] = [];
+    let noMatch = 0;
+    for (const r of s.disk) {
+      const idx = antibioticRow(String(r.molecule ?? ''), doseUg(r.dose));
+      if (idx < 0) { noMatch++; continue; }
+      const mm = Number(r.value);
+      if (!Number.isFinite(mm)) continue;
+      nextSus.push({ id: uid(), idx, method: 'kirby', value: String(radius ? (mm - 6) / 2 : mm) });
+    }
+    setImp(nextImp.length ? nextImp : [{ id: uid(), measure: 'real_impedance', freq: 'f482', t: 24, value: '' }]);
+    setSus(nextSus);
+
+    notes.push(`${nextImp.length} impedance point${nextImp.length === 1 ? '' : 's'} and ${nextSus.length} susceptibility measurement${nextSus.length === 1 ? '' : 's'} loaded from ${id}.`);
+    if (offFreq) notes.push(`${offFreq} reading${offFreq === 1 ? ' was' : 's were'} skipped: the frequency is not one of the three the paper reports.`);
+    if (offGrid) notes.push(`${offGrid} point${offGrid === 1 ? ' was' : 's were'} skipped: the paper only measured at ${TIMES.join(', ')} h.`);
+    if (noMatch) notes.push(`${noMatch} disk diffusion result${noMatch === 1 ? ' was' : 's were'} skipped: no antibiotic and disk content in Table 2 matches.`);
+    setLoadNote(notes.join(' '));
+  }
 
   const result = useMemo(() => {
     const impUsed = imp.filter(r => r.value.trim() !== '' && Number.isFinite(Number(r.value)));
@@ -254,8 +456,37 @@ function Match() {
       <div className="sectionheading">
         <div>
           <h2>Compare a measurement with the reference datasets</h2>
-          <p>Enter impedance points, susceptibility measurements, or both. Every candidate is shown with its distance, never a single answer.</p>
+          <p>Enter impedance points, susceptibility measurements, or both. One assay narrows it down; the two together narrow it further. Every candidate is shown with its distance, never a single answer.</p>
         </div>
+      </div>
+
+      <div className="imp-loadsample">
+        <label>Load a saved sample
+          <select value={sampleId} onChange={e => loadSample(e.target.value)}>
+            <option value="">Enter values by hand…</option>
+            {samples.map(s => (
+              <option key={s.id} value={s.id}>
+                {s.id} — {s.eis.length} impedance, {s.disk.length} disk diffusion
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="check imp-radius">
+          <input type="checkbox" checked={asRadius} onChange={e => { setAsRadius(e.target.checked); if (sampleId) loadSample(sampleId, e.target.checked); }} />
+          My disk diffusion results are zone <strong>diameters</strong>: convert to the paper&rsquo;s inhibition radius as (diameter − 6 mm) ÷ 2
+        </label>
+        {!samples.length && (
+          <p className="helper">
+            No saved samples yet. Record an impedance reading above, or save a plate analysis, and the sample will appear here.
+            {onOpenResults && <> <button className="textbutton" onClick={onOpenResults}>Open the results database ↗</button></>}
+          </p>
+        )}
+        {loadNote && <p className="helper" role="status">{loadNote}</p>}
+        <p className="helper">
+          Table 2 reports the <strong>radius and stencil area</strong> of inhibition, not a Kirby–Bauer zone diameter, so saved
+          zone diameters are not directly comparable. Leave the box unticked unless your saved values are already radii; the
+          conversion above is an assumption, not something the paper states.
+        </p>
       </div>
 
       <h3 className="imp-h3">Impedance points</h3>
@@ -372,7 +603,7 @@ function Match() {
 
 // ---------------------------------------------------------------- screen
 
-export default function ImpedanceReference() {
+export default function ImpedanceReference({ rows = [], onSaved, onOpenResults }: { rows?: any[]; onSaved?: () => void; onOpenResults?: () => void } = {}) {
   const [measure, setMeasure] = useState('real_impedance');
   const [freq, setFreq] = useState('f482');
   const [orgs, setOrgs] = useState<string[]>(ORGS.map(o => o.key));
@@ -478,7 +709,8 @@ export default function ImpedanceReference() {
         </p>
       </section>
 
-      <Match />
+      <RecordReading onSaved={onSaved} />
+      <Match rows={rows} onOpenResults={onOpenResults} />
     </>
   );
 }

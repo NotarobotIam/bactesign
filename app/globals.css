@@ -160,3 +160,15 @@ input[hidden]{display:none!important}
 .imp-detail td small{margin-left:0;line-height:1.6;color:#8a6d1f}
 @media(max-width:1100px){.imp-filters{grid-template-columns:1fr 1fr}.imp-inputrow{grid-template-columns:1fr 1fr}}
 @media(max-width:750px){.imp-filters{grid-template-columns:1fr}.imp-inputrow{grid-template-columns:1fr}.imp-legend{gap:12px}}
+.muted{color:#9ca69f}
+.imp-record .fields{gap:14px}
+.imp-record textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.7}
+.imp-record .culture-medium{margin:18px 0}
+.imp-record .primary.wide{margin-top:10px}
+.imp-loadsample{padding:14px 16px;background:#f7faf4;border:1px solid #e4ecdd;border-radius:6px;margin-bottom:6px}
+.imp-loadsample>label:first-child{margin:0 0 10px;font-size:10px}
+.imp-loadsample select{margin-top:6px;font-size:11px;padding:9px}
+.imp-loadsample .helper{margin:8px 0 0}
+.imp-loadsample .textbutton{padding:0}
+.imp-radius{font-size:11px;line-height:1.7;color:#50684f;margin:10px 0 0}
+.imp-radius strong{color:#2c4a3b}

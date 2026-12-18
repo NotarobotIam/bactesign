@@ -182,7 +182,7 @@ export function parseReadings(text: string) {
 
 const FREQ_PRESETS = FREQS.map(f => ({ ...f }));
 
-function RecordReading({ onSaved }: { onSaved?: () => void }) {
+function RecordReading({ onSaved, onIdentify }: { onSaved?: () => void; onIdentify?: () => void }) {
   const [sample, setSample] = useState('');
   const [cell, setCell] = useState('');
   const [measure, setMeasure] = useState('real_impedance');
@@ -287,6 +287,11 @@ function RecordReading({ onSaved }: { onSaved?: () => void }) {
         Impedance depends on the medium, electrode, inoculum and instrument, so readings are only comparable with the
         published reference values when the protocol matches. Nothing recorded here is a diagnostic result.
       </p>
+      {onIdentify && (
+        <p className="helper">
+          Saved a reading? <button className="textbutton" onClick={onIdentify}>Match it against the reference data ↗</button>
+        </p>
+      )}
     </section>
   );
 }
@@ -314,7 +319,7 @@ const doseUg = (s: unknown) => {
 const antibioticRow = (molecule: string, dose: number) =>
   susRows.findIndex(r => String(r.antibiotic).toLowerCase() === molecule.trim().toLowerCase() && Number(r.massUg) === dose);
 
-function Match({ rows = [], onOpenResults }: { rows?: any[]; onOpenResults?: () => void }) {
+export function PathogenIdentification({ rows = [], onOpenResults, onRecord }: { rows?: any[]; onOpenResults?: () => void; onRecord?: () => void } = {}) {
   let nextId = 0;
   const [imp, setImp] = useState<ImpInput[]>([{ id: nextId++, measure: 'real_impedance', freq: 'f482', t: 24, value: '' }]);
   const [sus, setSus] = useState<SusInput[]>([]);
@@ -452,10 +457,17 @@ function Match({ rows = [], onOpenResults }: { rows?: any[]; onOpenResults?: () 
   }
 
   return (
+    <>
+    <div className="notice">
+      Bactesign does not identify an organism. This screen ranks the four reference datasets published in
+      {' '}<a href={impedance.source.url} target="_blank" rel="noreferrer">Childs et al., {impedance.source.journal} {impedance.source.year}</a>
+      {' '}by how far they sit from the numbers you give it — three ATCC type strains and an uninoculated control,
+      measured under one protocol. A sample may be none of them. Confirm identity with a validated identification method.
+    </div>
     <section className="panel imp-match">
       <div className="sectionheading">
         <div>
-          <h2>Compare a measurement with the reference datasets</h2>
+          <h2>Match a sample against the published reference data</h2>
           <p>Enter impedance points, susceptibility measurements, or both. One assay narrows it down; the two together narrow it further. Every candidate is shown with its distance, never a single answer.</p>
         </div>
       </div>
@@ -473,7 +485,7 @@ function Match({ rows = [], onOpenResults }: { rows?: any[]; onOpenResults?: () 
         </label>
         <label className="check imp-radius">
           <input type="checkbox" checked={asRadius} onChange={e => { setAsRadius(e.target.checked); if (sampleId) loadSample(sampleId, e.target.checked); }} />
-          My disk diffusion results are zone <strong>diameters</strong>: convert to the paper&rsquo;s inhibition radius as (diameter − 6 mm) ÷ 2
+          <span>My disk diffusion results are zone <strong>diameters</strong>: convert to the paper&rsquo;s inhibition radius as (diameter − 6 mm) ÷ 2</span>
         </label>
         {!samples.length && (
           <p className="helper">
@@ -597,13 +609,20 @@ function Match({ rows = [], onOpenResults }: { rows?: any[]; onOpenResults?: () 
           </div>
         </>
       )}
+      {!result && (
+        <p className="helper imp-empty">
+          Nothing to compare yet. Load a saved sample above, or type in an impedance point or a susceptibility
+          measurement{onRecord && <> — or <button className="textbutton" onClick={onRecord}>record an impedance reading first ↗</button></>}.
+        </p>
+      )}
     </section>
+    </>
   );
 }
 
 // ---------------------------------------------------------------- screen
 
-export default function ImpedanceReference({ rows = [], onSaved, onOpenResults }: { rows?: any[]; onSaved?: () => void; onOpenResults?: () => void } = {}) {
+export default function ImpedanceReference({ onSaved, onIdentify }: { onSaved?: () => void; onIdentify?: () => void } = {}) {
   const [measure, setMeasure] = useState('real_impedance');
   const [freq, setFreq] = useState('f482');
   const [orgs, setOrgs] = useState<string[]>(ORGS.map(o => o.key));
@@ -709,8 +728,7 @@ export default function ImpedanceReference({ rows = [], onSaved, onOpenResults }
         </p>
       </section>
 
-      <RecordReading onSaved={onSaved} />
-      <Match rows={rows} onOpenResults={onOpenResults} />
+      <RecordReading onSaved={onSaved} onIdentify={onIdentify} />
     </>
   );
 }

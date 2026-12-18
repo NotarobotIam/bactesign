@@ -63,3 +63,8 @@ next-env.d.ts
 
 # Cloudflare resource IDs stay on this computer
 /deploy/cloudflare.local.json
+
+# Supabase keys for the public site build
+demo/.env.local
+!demo/.env.example
+supabase/.temp/

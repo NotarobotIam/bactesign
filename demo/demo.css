@@ -2,3 +2,57 @@
 .demobar strong{color:#fff;letter-spacing:.3px}
 @media(min-width:751px){.demobar{margin-left:245px}}
 @media(min-width:751px) and (max-width:1100px){.demobar{margin-left:205px}}
+
+/* Email signup (public site only) */
+.signup{display:grid;grid-template-columns:1fr 1.15fr;gap:30px;align-items:center;margin-top:28px;background:#f7faf5;border-color:#dde7d6}
+.signup-copy .eyebrow{display:block;margin-bottom:10px}
+.signup-copy h2{font-size:20px;letter-spacing:-.5px;margin-bottom:9px}
+.signup-copy p{font-size:12px;line-height:1.8;color:#7d8b79;margin:0;max-width:330px}
+.signup-form label{margin:0 0 12px}
+.signup-form .fields{gap:12px}
+.signup-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:4px}
+.signup-actions .primary{gap:14px}
+.signup-actions small{margin:0;max-width:330px;line-height:1.6}
+.signup-error{color:#9a3b2d}
+.signup-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.signup-done{display:flex;align-items:center;gap:10px;font-size:13px;color:#245c44;background:#eaf3ec;border:1px solid #cfe2d4;border-radius:7px;padding:16px 18px;margin:0;line-height:1.7}
+.signup-done span{font-size:17px}
+@media(max-width:1100px){.signup{grid-template-columns:1fr;gap:18px}}
+
+/* Signup popup */
+.signup-modal{border:0;padding:0;max-width:540px;width:calc(100% - 36px);border-radius:12px;background:#fff;color:#1a3231;box-shadow:0 26px 60px #10281c3d;overflow:visible}
+.signup-modal::backdrop{background:#0d241ca8;backdrop-filter:blur(3px)}
+.signup-modal[open]{animation:signupIn .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes signupIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.signup-modal-body{padding:30px 32px 26px}
+.signup-modal-body .eyebrow{display:block;margin-bottom:11px}
+.signup-modal-body h2{font-size:23px;letter-spacing:-.7px;margin:0 0 10px}
+.signup-modal-body>p{font-size:12px;line-height:1.85;color:#7d8b79;margin:0 0 6px}
+.signup-modal .signup-actions{margin-top:6px}
+.signup-modal .signup-actions .primary{flex:1 1 170px}
+.signup-skip{display:block;width:100%;text-align:center;margin-top:14px;padding:10px;border-top:1px solid #eef2ed;color:#6a8572}
+.signup-fineprint{display:block;margin-top:10px;text-align:center;font-size:10px;color:#9aa89d;line-height:1.6}
+.signup-modal.locked .signup-modal-body{padding-bottom:30px}
+@media(max-width:560px){.signup-modal-body{padding:22px 20px 20px}.signup-modal-body h2{font-size:20px}}
+
+/* Publications */
+.publications{margin-top:34px;padding-top:4px;border-top:1px solid #e4eae4}
+.publications .sectionheading{align-items:flex-start}
+.publications .eyebrow{display:block;margin-bottom:9px}
+.pub-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.pub-item{padding:20px 22px}
+.pub-item h3{font-size:14px;line-height:1.55;font-weight:600;margin:0 0 9px;letter-spacing:-.2px}
+.pub-item h3 a{color:#1a3231;text-decoration:none;border-bottom:1px solid #cddcd2}
+.pub-item h3 a:hover{border-bottom-color:#5c8a70}
+.pub-meta{margin:0 0 10px;font-size:10px;line-height:1.75;color:#8a988d}
+.pub-meta a{color:#5c7a66}
+.pub-note{font-size:11px;line-height:1.8;color:#7d8b79;margin:0}
+.pub-details{margin-top:14px;border-top:1px solid #eef2ed;padding-top:12px}
+.pub-details summary{font-size:11px;font-weight:600;color:#3f7d61;cursor:pointer}
+.pub-dataintro{margin:12px 0}
+.pub-tablewrap table{white-space:nowrap}
+.pub-tablewrap th{text-align:center}
+.pub-tablewrap thead tr:first-child th:nth-child(n+3){border-left:1px solid #eef1ec}
+.pub-tablewrap td{padding:9px 14px}
+.pub-tablewrap td.number{text-align:right}
+.pub-footnote{display:block;margin-top:10px;font-size:10px;line-height:1.7;color:#92a096}

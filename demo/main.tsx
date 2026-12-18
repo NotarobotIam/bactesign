@@ -1,5 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import Home from '../app/page';
+import Signup from './signup';
+import SignupModal from './signup-modal';
+import Publications from './publications';
 import '../app/globals.css';
 import './demo.css';
 
@@ -24,7 +27,8 @@ async function start() {
           ? ' · Includes the 12,967-record reference molecule library. Photos you upload and results you save stay in this browser only. Research use only.'
           : ' · This browser blocked the demo’s offline storage (for example in private browsing), so saving and the molecule library are unavailable. Plate reading still works.'}
       </div>
-      <Home />
+      <Home extra={<Signup />} publications={<Publications />} />
+      <SignupModal />
     </>,
   );
 }

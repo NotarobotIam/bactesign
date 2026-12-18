@@ -118,3 +118,45 @@ input[hidden]{display:none!important}
 .overviewvideo{padding:14px}
 .overviewvideo video{width:100%;display:block;border-radius:6px;background:#0f2a20;aspect-ratio:16/9}
 .overviewvideo .helper{margin:10px 4px 0}.overviewvideo .helper a{color:#205c46;font-weight:600}
+
+/* ---- published impedance reference (search + comparison) ---- */
+.imp-filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:14px;margin-bottom:4px}
+.imp-filters label{margin:0;font-size:10px}
+.imp-filters select{margin-top:6px;font-size:11px;padding:9px}
+.imp-legend{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin:16px 0 4px;padding:12px 14px;background:#f7faf4;border:1px solid #e4ecdd;border-radius:6px}
+.imp-check{display:flex;align-items:center;gap:7px;margin:0;font-size:11px;color:#50684f;white-space:nowrap}
+.imp-check input{width:auto;margin:0}
+.imp-check i{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px #d6e0d4}
+.imp-chart{margin:6px 0 16px}
+.imp-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.imp-chart svg:focus-visible{outline:2px solid #659674;outline-offset:4px;border-radius:4px}
+.imp-readout{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;min-height:34px;padding:9px 12px;background:#fafbf9;border:1px solid #eaefe9;border-radius:6px;font-size:11px;color:#50684f}
+.imp-readout strong{font-size:12px;color:#21533f;margin-right:4px}
+.imp-readout span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.imp-readout i{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
+.imp-readout .helper{line-height:1.6}
+.imp-flag{margin-left:6px;color:#8a6d1f;font-weight:600;cursor:help}
+.imp-notes{margin-top:14px;padding:14px 16px;background:#fdfaf0;border:1px solid #ecdfbc;border-radius:6px}
+.imp-notes p{margin:0 0 9px;font-size:11px;line-height:1.8;color:#6f6038}
+.imp-notes p:last-child{margin-bottom:0}
+.imp-notes b{color:#8a6d1f}
+.imp-notes code{font-size:11px;background:#fff;border:1px solid #ecdfbc;border-radius:3px;padding:1px 5px}
+.imp-match{margin-top:22px}
+.imp-h3{font-size:12px;font-weight:600;margin:26px 0 6px;color:#2c4a3b}
+.imp-inputrow{display:grid;grid-template-columns:1.3fr 1fr .7fr 1fr auto;gap:12px;align-items:end;padding:10px 0;border-bottom:1px solid #f0f3ef}
+.imp-match .imp-inputrow label{margin:0;font-size:10px}
+.imp-inputrow input,.imp-inputrow select{margin-top:6px;font-size:11px;padding:9px}
+.imp-inputrow .textbutton{padding:9px 0;white-space:nowrap}
+.imp-paste{margin:14px 0 4px;padding:12px 14px;background:#f7faf4;border:1px solid #e4ecdd;border-radius:6px}
+.imp-paste summary{font-size:11px;color:#50684f;cursor:pointer}
+.imp-paste .imp-inputrow{grid-template-columns:1fr 1fr;border:0;padding-top:12px}
+.imp-paste label{font-size:10px}
+.imp-paste code{background:#fff;border:1px solid #e0e8dc;border-radius:3px;padding:1px 5px;font-size:10px}
+.imp-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:9px}
+.imp-closest{margin-left:10px}
+.imp-detail{margin-top:16px}
+.imp-detail h4{font-size:11px;font-weight:600;margin:0 0 10px;color:#2c4a3b}
+.imp-detail td{white-space:normal}
+.imp-detail td small{margin-left:0;line-height:1.6;color:#8a6d1f}
+@media(max-width:1100px){.imp-filters{grid-template-columns:1fr 1fr}.imp-inputrow{grid-template-columns:1fr 1fr}}
+@media(max-width:750px){.imp-filters{grid-template-columns:1fr}.imp-inputrow{grid-template-columns:1fr}.imp-legend{gap:12px}}

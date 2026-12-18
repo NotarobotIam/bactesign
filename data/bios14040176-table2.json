@@ -1,0 +1,45 @@
+{
+  "source": {
+    "title": "BacteSign: Building a Findable, Accessible, Interoperable, and Reusable (FAIR) Database for Universal Bacterial Identification",
+    "authors": "Childs, A.; Chand, D.; Pereira, J.; Santra, S.; Rajaraman, S.",
+    "journal": "Biosensors",
+    "year": 2024,
+    "volume": "14",
+    "issue": "4",
+    "article": "176",
+    "doi": "10.3390/bios14040176",
+    "url": "https://doi.org/10.3390/bios14040176",
+    "license": "CC BY 4.0",
+    "table": "Table 2",
+    "caption": "Kirby Bauer and optimized stencil MIC comparison.",
+    "footnote": "A.B. = A. baumannii, B.S. = B. subtilis, and P.A. = P. aeruginosa (calculated with n = 3 samples).",
+    "transcribed": "Values transcribed verbatim from the published PDF; none are recomputed or rounded."
+  },
+  "units": "mm",
+  "quantity": "Reported inhibition measurement as printed in the paper. The paper describes the measured quantity as the radius and stencil area of inhibition, not a standard Kirby-Bauer zone diameter, so these values are not interchangeable with the zone diameters this app measures.",
+  "replicates": 3,
+  "organisms": {
+    "AB": "Acinetobacter baumannii (ATCC 19606)",
+    "BS": "Bacillus subtilis (ATCC 11774)",
+    "PA": "Pseudomonas aeruginosa (ATCC 15692)"
+  },
+  "methods": { "kirby": "Kirby Bauer disk diffusion", "stencil": "Optimized stencil mask" },
+  "rows": [
+    { "antibiotic": "Oxytetracycline", "massUg": 7.5, "AB_kirby": 7.89, "AB_stencil": 7.53, "BS_kirby": 9.56, "BS_stencil": 8.52, "PA_kirby": 4.29, "PA_stencil": 0.42 },
+    { "antibiotic": "Oxytetracycline", "massUg": 15, "AB_kirby": 9.485, "AB_stencil": 10.05, "BS_kirby": 12.87, "BS_stencil": 9.58, "PA_kirby": 4.99, "PA_stencil": 1.34 },
+    { "antibiotic": "Oxytetracycline", "massUg": 30, "AB_kirby": 10.72, "AB_stencil": 11.27, "BS_kirby": 14.71, "BS_stencil": 10.69, "PA_kirby": 6.39, "PA_stencil": 4.23 },
+    { "antibiotic": "Oxytetracycline", "massUg": 60, "AB_kirby": 11.89, "AB_stencil": 12.87, "BS_kirby": 15.64, "BS_stencil": 11.55, "PA_kirby": 6.99, "PA_stencil": 6.46 },
+    { "antibiotic": "Kanamycin", "massUg": 7.5, "AB_kirby": 4.42, "AB_stencil": 4.25, "BS_kirby": 3.8, "BS_stencil": 4.15, "PA_kirby": 0, "PA_stencil": 0 },
+    { "antibiotic": "Kanamycin", "massUg": 15, "AB_kirby": 6.75, "AB_stencil": 6.42, "BS_kirby": 5.57, "BS_stencil": 5.39, "PA_kirby": 1.048, "PA_stencil": 0.42 },
+    { "antibiotic": "Kanamycin", "massUg": 30, "AB_kirby": 7.81, "AB_stencil": 7.89, "BS_kirby": 7.17, "BS_stencil": 6.61, "PA_kirby": 2.53, "PA_stencil": 1.78 },
+    { "antibiotic": "Kanamycin", "massUg": 60, "AB_kirby": 9.21, "AB_stencil": 9.21, "BS_kirby": 8.65, "BS_stencil": 7.66, "PA_kirby": 3.56, "PA_stencil": 3.27 },
+    { "antibiotic": "Streptomycin", "massUg": 2.5, "AB_kirby": 0, "AB_stencil": 0, "BS_kirby": 0, "BS_stencil": 0, "PA_kirby": 1.09, "PA_stencil": 0 },
+    { "antibiotic": "Streptomycin", "massUg": 5, "AB_kirby": 0, "AB_stencil": 0, "BS_kirby": 0, "BS_stencil": 0, "PA_kirby": 3.45, "PA_stencil": 1.93 },
+    { "antibiotic": "Streptomycin", "massUg": 10, "AB_kirby": 0, "AB_stencil": 0, "BS_kirby": 0, "BS_stencil": 0, "PA_kirby": 5.61, "PA_stencil": 3.75 },
+    { "antibiotic": "Streptomycin", "massUg": 20, "AB_kirby": 1.95, "AB_stencil": 0.64, "BS_kirby": 0.51, "BS_stencil": 0.86, "PA_kirby": 7.68, "PA_stencil": 5.27 },
+    { "antibiotic": "Penicillin G", "massUg": 3, "AB_kirby": 0, "AB_stencil": 0, "BS_kirby": 0, "BS_stencil": 0, "PA_kirby": 0, "PA_stencil": 0 },
+    { "antibiotic": "Penicillin G", "massUg": 6, "AB_kirby": 0, "AB_stencil": 0, "BS_kirby": 0, "BS_stencil": 0, "PA_kirby": 0, "PA_stencil": 0 },
+    { "antibiotic": "Penicillin G", "massUg": 12, "AB_kirby": 0, "AB_stencil": 0, "BS_kirby": 0, "BS_stencil": 0, "PA_kirby": 0, "PA_stencil": 0 },
+    { "antibiotic": "Penicillin G", "massUg": 24, "AB_kirby": 0, "AB_stencil": 0, "BS_kirby": 5.13, "BS_stencil": 0.36, "PA_kirby": 0, "PA_stencil": 0, "note": "B.S. Kirby value marked * in the paper: not subtracted, as stated in reference [50]." }
+  ]
+}

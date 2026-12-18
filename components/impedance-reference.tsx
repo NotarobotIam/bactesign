@@ -56,11 +56,17 @@ function noteAt(measure: string, org: string, t: number, freq: string) {
 
 // ---------------------------------------------------------------- chart
 
-function Chart({ measure, freq, orgs, band }: { measure: string; freq: string; orgs: string[]; band: boolean }) {
+// `overlay` is the reader's own measurement drawn over the reference curves. It is not
+// another category, so it wears the text ink and a dashed line rather than a fifth hue.
+function Chart({ measure, freq, orgs, band, overlay = [], annotate }: {
+  measure: string; freq: string; orgs: string[]; band: boolean;
+  overlay?: { t: number; v: number }[]; annotate?: Record<string, string>;
+}) {
   const [hover, setHover] = useState<number | null>(null);
   const fi = freqIndex(freq), m = measureOf(measure);
   const series = orgs.map(o => ({ org: o, pts: DATA[measure][o].map(r => ({ t: r.t, v: r.v[fi], sd: r.sd[fi] })) }));
-  const all = series.flatMap(s => s.pts.flatMap(p => (band ? [p.v, p.v - p.sd, p.v + p.sd] : [p.v])));
+  const marks = overlay.filter(p => TIMES.includes(p.t) && Number.isFinite(p.v));
+  const all = [...series.flatMap(s => s.pts.flatMap(p => (band ? [p.v, p.v - p.sd, p.v + p.sd] : [p.v]))), ...marks.map(p => p.v)];
   if (!series.length || !all.length) return <p className="helper">Select at least one reference dataset to plot.</p>;
 
   // These curves span several orders of magnitude once a culture takes off, so a log
@@ -130,6 +136,16 @@ function Chart({ measure, freq, orgs, band }: { measure: string; freq: string; o
           <circle key={s.org + p.t} cx={px(p.t)} cy={py(p.v)} r={hover !== null && TIMES[hover] === p.t ? 5 : 4}
             fill={COLOR[s.org]} stroke="#fff" strokeWidth={2} />
         )))}
+        {marks.length > 1 && (
+          <path fill="none" stroke={INK} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round"
+            d={[...marks].sort((a, b) => a.t - b.t).map((p, i) => `${i ? 'L' : 'M'}${px(p.t)},${py(p.v)}`).join('')} />
+        )}
+        {marks.map(p => (
+          <g key={'mark' + p.t}>
+            <circle cx={px(p.t)} cy={py(p.v)} r={6} fill="#fff" stroke={INK} strokeWidth={2} />
+            <circle cx={px(p.t)} cy={py(p.v)} r={2.5} fill={INK} />
+          </g>
+        ))}
         {/* Direct end labels: identity without relying on colour, and the relief the
             lighter slots need against a white surface. */}
         {(() => {
@@ -138,7 +154,9 @@ function Chart({ measure, freq, orgs, band }: { measure: string; freq: string; o
           const over = ends.length ? ends[ends.length - 1].y - (H - B) : 0;
           if (over > 0) ends.forEach(e => { e.y -= over; });
           return ends.map(e => (
-            <text key={e.org} x={W - R + 12} y={e.y + 3} fontSize={10} fill={INK}>{orgOf(e.org).short}</text>
+            <text key={e.org} x={W - R + 12} y={e.y + 3} fontSize={10} fill={INK}>
+              {orgOf(e.org).short}{annotate?.[e.org] ? <tspan fill={INK2}> {annotate[e.org]}</tspan> : null}
+            </text>
           ));
         })()}
       </svg>
@@ -147,6 +165,9 @@ function Chart({ measure, freq, orgs, band }: { measure: string; freq: string; o
           ? <span className="helper">Hover the chart, or focus it and use the arrow keys, for every value at one timepoint. Mean of n&nbsp;=&nbsp;3 {band ? '· shaded band is \u00b1 1 SD' : ''}</span>
           : <>
             <strong>{TIMES[hover]} h</strong>
+            {marks.filter(p => p.t === TIMES[hover]).map(p => (
+              <span key={'you' + p.t}><i className="imp-youdot" />Your sample: {fmt(measure, p.v)} {m.unit}</span>
+            ))}
             {series.map(s => {
               const p = s.pts[hover];
               return <span key={s.org}><i style={{ background: COLOR[s.org] }} />{orgOf(s.org).short}: {fmt(measure, p.v)} ± {fmt(measure, p.sd)} {m.unit}</span>;
@@ -319,6 +340,28 @@ const doseUg = (s: unknown) => {
 const antibioticRow = (molecule: string, dose: number) =>
   susRows.findIndex(r => String(r.antibiotic).toLowerCase() === molecule.trim().toLowerCase() && Number(r.massUg) === dose);
 
+// Rank the reference datasets against one impedance value, so a reader sees what a
+// number resembles while typing it rather than only after the whole form is filled.
+function nearestImp(measure: string, freq: string, t: number, x: number) {
+  return ORGS
+    .map(o => {
+      const ref = cellAt(measure, o.key, t, freq);
+      if (!ref || !(ref.sd > 0)) return null;
+      return { org: o, z: Math.abs(x - ref.v) / ref.sd };
+    })
+    .filter((c): c is { org: typeof ORGS[number]; z: number } => c != null)
+    .sort((a, b) => a.z - b.z);
+}
+function nearestSus(idx: number, method: string, x: number) {
+  return Object.keys(SUS_ORG)
+    .map(k => {
+      const ref = susValue(idx, k, method);
+      return ref == null ? null : { org: orgOf(k), d: Math.abs(x - ref) };
+    })
+    .filter((c): c is { org: typeof ORGS[number]; d: number } => c != null)
+    .sort((a, b) => a.d - b.d);
+}
+
 export function PathogenIdentification({ rows = [], onOpenResults, onRecord }: { rows?: any[]; onOpenResults?: () => void; onRecord?: () => void } = {}) {
   let nextId = 0;
   const [imp, setImp] = useState<ImpInput[]>([{ id: nextId++, measure: 'real_impedance', freq: 'f482', t: 24, value: '' }]);
@@ -329,6 +372,7 @@ export function PathogenIdentification({ rows = [], onOpenResults, onRecord }: {
   const [sampleId, setSampleId] = useState('');
   const [asRadius, setAsRadius] = useState(false);
   const [loadNote, setLoadNote] = useState('');
+  const [plotKey, setPlotKey] = useState('');
   const uid = () => Date.now() + Math.random();
 
   // Every sample in the results database that has something this screen can use.
@@ -513,6 +557,22 @@ export function PathogenIdentification({ rows = [], onOpenResults, onRecord }: {
           <label>Your value ({measureOf(r.measure).unit})<input inputMode="decimal" placeholder={isCap(r.measure) ? 'e.g. 2.5e-6' : 'e.g. 231.4'}
             value={r.value} onChange={e => setImp(c => c.map(x => x.id === r.id ? { ...x, value: e.target.value } : x))} /></label>
           <button className="textbutton" aria-label="Remove this point" onClick={() => setImp(c => c.filter(x => x.id !== r.id))}>Remove</button>
+          {(() => {
+            const x = Number(r.value);
+            if (r.value.trim() === '' || !Number.isFinite(x)) return null;
+            const near = nearestImp(r.measure, r.freq, r.t, x);
+            if (!near.length) return null;
+            const spread = near[near.length - 1].z - near[0].z;
+            return (
+              <p className="imp-hint" role="status">
+                {spread < 0.5
+                  ? <span className="imp-hint-weak">Every reference dataset is about equally close here, so this point does not separate them.</span>
+                  : near.slice(0, 3).map(c => (
+                    <span key={c.org.key}><i style={{ background: COLOR[c.org.key] }} />{c.org.short} {c.z.toFixed(2)}σ</span>
+                  ))}
+              </p>
+            );
+          })()}
         </div>
       ))}
       <button className="textbutton" onClick={() => setImp(c => [...c, { id: uid(), measure: 'real_impedance', freq: 'f482', t: 24, value: '' }])}>＋ Add an impedance point</button>
@@ -542,6 +602,23 @@ export function PathogenIdentification({ rows = [], onOpenResults, onRecord }: {
           <label>Your value (mm)<input inputMode="decimal" placeholder="e.g. 7.9" value={r.value}
             onChange={e => setSus(c => c.map(x => x.id === r.id ? { ...x, value: e.target.value } : x))} /></label>
           <button className="textbutton" aria-label="Remove this measurement" onClick={() => setSus(c => c.filter(x => x.id !== r.id))}>Remove</button>
+          {(() => {
+            const x = Number(r.value);
+            if (r.value.trim() === '' || !Number.isFinite(x)) return null;
+            const near = nearestSus(r.idx, r.method, x);
+            if (!near.length) return null;
+            const refs = Object.keys(SUS_ORG).map(k => susValue(r.idx, k, r.method)).filter((v): v is number => v != null);
+            const flat = refs.length > 1 && Math.max(...refs) - Math.min(...refs) < 0.01;
+            return (
+              <p className="imp-hint" role="status">
+                {flat
+                  ? <span className="imp-hint-weak">All three strains have the same published value here, so this cannot separate them.</span>
+                  : near.map(c => (
+                    <span key={c.org.key}><i style={{ background: COLOR[c.org.key] }} />{c.org.short} {c.d.toFixed(2)} mm</span>
+                  ))}
+              </p>
+            );
+          })()}
         </div>
       ))}
       <button className="textbutton" onClick={() => setSus(c => [...c, { id: uid(), idx: 0, method: 'kirby', value: '' }])}>＋ Add a susceptibility measurement</button>
@@ -549,6 +626,50 @@ export function PathogenIdentification({ rows = [], onOpenResults, onRecord }: {
 
       {result && (
         <>
+          {(() => {
+            // Plot the measure/frequency the reader has given the most points for.
+            const groups = new Map<string, { measure: string; freq: string; pts: { t: number; v: number }[] }>();
+            for (const r of imp) {
+              const x = Number(r.value);
+              if (r.value.trim() === '' || !Number.isFinite(x)) continue;
+              const key = `${r.measure}|${r.freq}`;
+              const g = groups.get(key) ?? { measure: r.measure, freq: r.freq, pts: [] };
+              g.pts.push({ t: r.t, v: x });
+              groups.set(key, g);
+            }
+            if (!groups.size) return null;
+            const keys = [...groups.keys()].sort((a, b) => groups.get(b)!.pts.length - groups.get(a)!.pts.length);
+            const key = keys.includes(plotKey) ? plotKey : keys[0];
+            const g = groups.get(key)!;
+            const sigma = Object.fromEntries(
+              result.scored.map(c => {
+                const zs = c.impDetail.filter(d => d.measure === g.measure && d.z != null).map(d => d.z as number);
+                return [c.org.key, zs.length ? `${Math.sqrt(zs.reduce((a, z) => a + z * z, 0) / zs.length).toFixed(1)}\u03c3` : ''];
+              }),
+            );
+            return (
+              <>
+                <h3 className="imp-h3">Your measurement against every reference dataset</h3>
+                {keys.length > 1 && (
+                  <label className="imp-plotpick">Plotting
+                    <select value={key} onChange={e => setPlotKey(e.target.value)}>
+                      {keys.map(k => {
+                        const gg = groups.get(k)!;
+                        return <option key={k} value={k}>{measureOf(gg.measure).label} at {FREQS[freqIndex(gg.freq)].label} ({gg.pts.length} point{gg.pts.length === 1 ? '' : 's'})</option>;
+                      })}
+                    </select>
+                  </label>
+                )}
+                <Chart measure={g.measure} freq={g.freq} orgs={ORGS.map(o => o.key)} band overlay={g.pts} annotate={sigma} />
+                <p className="helper imp-youkey">
+                  <i className="imp-youdot" /> Your sample, drawn over the published curves. Each name carries its distance
+                  from your points at this measure. Shaded bands are ± 1 SD of the published mean.
+                  {keys.length > 1 && ' Points you entered at another measure or frequency still count towards the ranking below.'}
+                </p>
+              </>
+            );
+          })()}
+
           <h3 className="imp-h3">Closest published reference datasets</h3>
           <div className="tablewrap">
             <table>

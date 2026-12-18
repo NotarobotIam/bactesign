@@ -173,3 +173,11 @@ input[hidden]{display:none!important}
 .imp-radius{font-size:11px;line-height:1.7;color:#50684f;margin:10px 0 0}
 .imp-radius strong{color:#2c4a3b}
 .imp-empty{margin-top:18px;padding:16px;background:#fafbf9;border:1px solid #eaefe9;border-radius:6px;text-align:center}
+.imp-hint{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 0;font-size:10px;color:#6d8169}
+.imp-hint span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.imp-hint i{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.imp-hint-weak{color:#8a6d1f;white-space:normal}
+.imp-youdot{width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #1a3231;display:inline-block;flex-shrink:0}
+.imp-youkey{display:flex;align-items:flex-start;gap:8px;margin-top:2px}
+.imp-plotpick{margin:0 0 10px;font-size:10px}
+.imp-plotpick select{margin-top:6px;font-size:11px;padding:9px;max-width:420px}
